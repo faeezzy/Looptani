@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="LoopTani: layanan jemput, timbang, dan salur sampah organik kafe di Bandung. Prototipe NBMCC 1.0.">
+<title>LoopTani Prototipe Web</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE landing minimalis yang tenang, dipakai juga untuk presentasi juri
+   IDEA lanskap gunung Bandung selatan: kafe di lembah, hasilnya kembali ke kebun
+   PICTURE pegunungan berlapis yang bergeser (parallax) saat digulir
+   COLOUR putih, hijau pinus dominan, sage pendukung, tanah liat sebagai aksen
+   TYPE Inter Tight 600 + Inter
+   LAYOUT laptop: judul besar di langit, lede dan tombol di kaki gunung; ponsel: judul, gunung, tombol */
+:root,:root[data-theme],html{color-scheme:light!important;
+--bg:#ffffff;--ink:#18281e;--mute:#55665a;
+--pine:#1f4a30;--pinebg:#f3f8f3;--sage:#eef3ec;--sand:#f3f8f3;
+--clay:#2f7a4a;--line:#dde5dc;
+--sky1:#f7f9f5;--sky2:#dfe9dd;
+--m1:#d3e0d4;--m2:#a9c2ac;--m3:#6e9877;--m4:#3c6b48;--m5:#1d4029}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(60vw 60vw at 90% 30%,#d9ecdc 0,transparent 60%) fixed,radial-gradient(50vw 50vw at 5% 75%,#e3f1e4 0,transparent 60%) fixed,var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:600;letter-spacing:-.03em;line-height:1.04;margin:0}
+h2{font-size:clamp(30px,4.2vw,52px)}
+h3{font-size:20px;letter-spacing:-.01em}
+p{margin:0}
+.band{padding-block:clamp(56px,8vw,120px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1200px;margin:0 auto}
+.sub{color:var(--mute);font-size:clamp(16px,1.4vw,18px);max-width:38em;margin-top:16px}
+
+/* ===== Yang BISA dipencet: selalu hijau pinus, berbentuk pil atau bergaris bawah, ada panah ===== */
+.btn{display:inline-flex;align-items:center;gap:12px;min-height:50px;padding:0 8px 0 22px;border-radius:999px;background:var(--pine);color:var(--bg);font:600 16px Inter,sans-serif;text-decoration:none;border:2px solid var(--pine);cursor:pointer;transition:background .2s,color .2s,box-shadow .2s;will-change:transform}
+.btn .ar{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--bg);color:var(--pine);transition:transform .25s}
+.btn:hover{box-shadow:0 8px 22px -10px var(--pine)}
+.btn:hover .ar{transform:translateX(3px) rotate(-45deg)}
+.btn.line{background:transparent;color:var(--pine)}
+.btn.line .ar{background:var(--pine);color:var(--bg)}
+.btn.light{background:#fff;color:#173826;border-color:#fff}
+.btn.light .ar{background:#173826;color:#fff}
+.btn:focus-visible,.tlink:focus-visible,summary:focus-visible,.seg button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--clay);outline-offset:3px}
+.tlink{color:var(--pine);font-weight:600;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+.tlink:hover{color:var(--clay)}
+/* ===== Yang TIDAK bisa dipencet: permukaan datar, tanpa garis tepi, tanpa panah ===== */
+.info{background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border:1px solid rgba(255,255,255,.85);box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 18px 40px -28px rgba(20,60,35,.35);border-radius:20px;padding:22px;cursor:default}
+.sandband{position:relative;overflow:hidden}
+.sandband::before,.sandband::after{content:"";position:absolute;border-radius:50%;filter:blur(60px);pointer-events:none;z-index:0}
+.sandband::before{width:420px;height:420px;background:#bfe0c5;left:-120px;top:10%}
+.sandband::after{width:360px;height:360px;background:#d8efd6;right:-80px;bottom:5%}
+.sandband>.wrap{position:relative;z-index:1}
+
+nav.top{position:fixed;inset:0 0 auto;z-index:20;padding-block:14px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));padding-top:calc(14px + env(safe-area-inset-top,0px));transition:background .3s,box-shadow .3s}
+nav.top.solid{background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 1px 0 var(--line)}
+nav.top .wrap{display:flex;align-items:center;gap:24px}
+.logo{display:flex;align-items:center;gap:8px;font:700 21px "Inter Tight",sans-serif;color:var(--pine);text-decoration:none;letter-spacing:-.02em}
+.navl{display:flex;gap:22px;margin-left:auto}
+.navl a{color:var(--ink);text-decoration:none;font-size:15px;border-bottom:2px solid transparent;padding-bottom:2px}
+.navl a:hover{border-color:var(--pine);color:var(--pine)}
+nav .btn{min-height:42px;font-size:15px;padding-left:16px}
+nav .btn .ar{width:28px;height:28px}
+
+.hero{position:relative;height:max(100svh,640px);overflow:hidden;background:linear-gradient(var(--sky1),var(--sky2) 70%)}
+.layer{position:absolute;inset:0;will-change:transform}
+.layer svg{position:absolute;left:0;bottom:0;width:100%;height:100%}
+.htext{position:absolute;inset:0;padding-top:calc(110px + env(safe-area-inset-top,0px));padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));z-index:3}
+.htext h1{font-size:clamp(44px,8.6vw,132px);color:var(--pine);text-transform:uppercase;letter-spacing:-.045em;line-height:.92}
+.ln{display:block;overflow:hidden;padding-bottom:.04em}
+.ln span{display:inline-block}
+.ln:nth-child(2){padding-left:clamp(0px,12vw,200px)}
+.fade{position:absolute;inset:auto 0 0;height:30%;background:linear-gradient(transparent,rgba(255,255,255,.35));z-index:4}
+.hfoot{position:absolute;inset:auto 0 0;z-index:5;padding-bottom:max(28px,env(safe-area-inset-bottom,0px));padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));color:var(--ink)}
+.hfoot .wrap{background:rgba(255,255,255,.6);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);border:1px solid rgba(255,255,255,.85);border-radius:24px;padding:22px 24px;box-shadow:0 24px 50px -30px rgba(10,40,20,.5)}
+.hfoot .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:end}
+.hstat b{display:block;font:600 clamp(40px,5vw,64px) "Inter Tight",sans-serif;letter-spacing:-.04em;line-height:1;white-space:nowrap}
+.hstat b{color:var(--pine)}.hstat span{font-size:14px;color:var(--mute)}
+.hlede{font-size:clamp(16px,1.4vw,18px);max-width:34em;justify-self:end}
+.hlede .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+
+.state{font:500 clamp(24px,3.3vw,42px)/1.22 "Inter Tight",sans-serif;letter-spacing:-.025em;max-width:24em}
+.state .w{display:inline}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:clamp(40px,6vw,80px);border-top:1px solid var(--line)}
+.stats div{padding:22px 20px 0 0;cursor:default}
+.stats div+div{border-left:1px solid var(--line);padding-left:20px}
+.stats b{display:block;font:600 clamp(34px,4.4vw,56px) "Inter Tight",sans-serif;letter-spacing:-.04em;white-space:nowrap}
+.stats span{color:var(--mute);font-size:15px}
+
+.sandband{background:linear-gradient(#ffffff,#f1f7f1)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:start}
+.pgrid{display:grid;gap:12px}
+.pgrid .info{background:var(--bg);display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:start}
+.pgrid b{font:600 28px "Inter Tight",sans-serif;color:var(--clay);white-space:nowrap;letter-spacing:-.03em}
+.hint{font-size:14px;color:var(--mute);margin-top:14px}
+
+.route{position:relative;margin-top:56px}
+.track{position:absolute;left:0;right:0;top:27px;height:3px;background:var(--line);border-radius:3px}
+.track i{position:absolute;inset:0;background:var(--pine);transform-origin:left;border-radius:3px}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;position:relative}
+.steps li{cursor:default}
+.dot{width:56px;height:56px;border-radius:50%;background:var(--bg);border:3px solid var(--pine);display:grid;place-items:center;font:600 20px "Inter Tight",sans-serif;color:var(--pine);margin-bottom:18px}
+.steps p{color:var(--mute);font-size:15px;margin-top:8px}
+
+.plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:44px}
+.plan{display:flex;flex-direction:column;gap:16px;padding:30px}
+.plan.plus{border:2px solid var(--pine);background:rgba(230,243,232,.6)}
+.plan.plus .pm{color:var(--mute)}
+.price{font:600 clamp(40px,5vw,60px) "Inter Tight",sans-serif;letter-spacing:-.04em;line-height:1;white-space:nowrap}
+.price small{font:500 16px Inter,sans-serif;letter-spacing:0;opacity:.7}
+.plan ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.plan li{display:flex;gap:10px}
+.plan li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:currentColor;margin-top:9px;opacity:.6}
+.plan .btn{align-self:flex-start;margin-top:auto}
+.terms{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:26px;color:var(--mute);font-size:15px}
+.terms span::before{content:"✓ ";color:var(--pine);font-weight:700}
+
+.dash{background:linear-gradient(#f1f7f1,#ffffff);color:var(--ink);position:relative;overflow:hidden}
+.dash::before{content:"";position:absolute;width:520px;height:520px;border-radius:50%;background:#bfe0c5;filter:blur(70px);right:-120px;top:20%;pointer-events:none}
+.dash::after{content:"";position:absolute;width:380px;height:380px;border-radius:50%;background:#cfe8cf;filter:blur(70px);left:-100px;bottom:0;pointer-events:none}
+.dash>.wrap{z-index:1}
+.ridge{display:none}
+.ridge svg{width:100%;height:100%}
+.sample{display:inline-block;background:rgba(255,255,255,.7);border:1px solid #cfe0d2;color:var(--pine);font-size:14px;font-weight:600;border-radius:6px;padding:4px 10px;margin-top:16px;cursor:default}
+.screen{margin-top:28px;background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);border:1px solid rgba(255,255,255,.9);box-shadow:0 30px 60px -36px rgba(10,40,20,.45);color:#18281e;border-radius:22px;padding:22px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;cursor:default}
+.screen .bar{grid-column:1/-1;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-bottom:12px;border-bottom:1px solid #dde5dc}
+.screen .bar b{font:600 18px "Inter Tight",sans-serif}
+.kpi{background:rgba(255,255,255,.65);border:1px solid rgba(255,255,255,.9);border-radius:14px;padding:16px}
+.kpi span{font-size:14px;color:#55665a}
+.kpi b{display:block;font:600 32px "Inter Tight",sans-serif;letter-spacing:-.03em;white-space:nowrap;margin-top:4px}
+.kpi em{font-style:normal;font-size:14px;color:#1f4a30}
+.wide{grid-column:span 2}
+.bars{display:flex;align-items:flex-end;gap:6px;height:120px;margin-top:12px}
+.bars i{flex:1;background:#3c6b48;border-radius:4px 4px 0 0;transform-origin:bottom}
+.bars i.r{background:#a9c9ae}
+.axis{display:flex;gap:6px;font-size:13px;color:#55665a;margin-top:4px}
+.axis span{flex:1;text-align:center}
+.meter{height:8px;border-radius:9px;background:#dde5dc;margin-top:10px;overflow:hidden}
+.meter i{display:block;height:100%;width:92%;background:#3c6b48;transform-origin:left}
+.dest div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #dde5dc;font-size:15px}
+.dest div:last-child{border:0}
+
+.onum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:28px}
+.onum .info{padding:18px}
+.onum b{display:block;font:600 clamp(26px,3vw,36px) "Inter Tight",sans-serif;letter-spacing:-.03em;white-space:nowrap;color:var(--pine)}
+.onum span{font-size:14px;color:var(--mute)}
+.kinds{display:grid;gap:12px}
+.kinds .info{display:flex;gap:16px;align-items:center}
+.kinds svg{width:48px;height:48px;flex:none}
+.kinds p{font-size:15px;color:var(--mute)}
+
+.faq{border-top:1px solid var(--line);margin-top:36px}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:22px 8px;font:500 clamp(18px,1.8vw,22px) "Inter Tight",sans-serif;cursor:pointer;border-radius:10px;transition:background .2s}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary:hover{background:var(--sage);color:var(--pine)}
+.pl{flex:none;width:36px;height:36px;border-radius:50%;border:2px solid var(--pine);color:var(--pine);display:grid;place-items:center;font-size:22px;line-height:1;transition:transform .3s,background .2s}
+.faq details[open] .pl{transform:rotate(45deg);background:var(--pine);color:var(--bg)}
+.faq .ans{padding:0 8px 22px;color:var(--mute);max-width:46em}
+
+.cta{position:relative;overflow:hidden;background:linear-gradient(var(--sky1),var(--sky2))}
+.cta .layer{top:auto;height:62%}
+.cta .wrap{position:relative;z-index:2}
+form{background:rgba(255,255,255,.6);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);border:1px solid rgba(255,255,255,.9);border-radius:24px;padding:26px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;box-shadow:0 30px 60px -40px rgba(15,40,25,.55)}
+label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:15px}
+input,select{font:16px Inter,sans-serif;padding:12px 14px;border:1.5px solid #cfdccf;border-radius:12px;background:rgba(255,255,255,.85);color:var(--ink);min-height:50px;cursor:text}
+select{cursor:pointer}
+input:hover,select:hover{border-color:var(--pine)}
+.full{grid-column:1/-1}
+.seg{grid-column:1/-1;display:inline-flex;background:var(--sage);border-radius:999px;padding:4px;justify-self:start}
+.seg button{border:0;background:transparent;color:var(--ink);font:600 15px Inter,sans-serif;min-height:42px;padding:0 18px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--pine);color:var(--bg)}
+.ok{grid-column:1/-1;background:var(--sage);border-radius:12px;padding:14px;font-size:15px}
+
+.note{overflow:hidden}
+[data-count]{font:inherit!important;color:inherit!important;letter-spacing:inherit!important}
+.dest b{font-size:20px;margin:0}
+.note .box{background:rgba(243,248,243,.8);border:1px solid #dfeadf;border-left:4px solid var(--pine);border-radius:0 16px 16px 0;padding:22px 24px;max-width:880px;cursor:default}
+.note h3{margin-bottom:8px}
+.big{font:700 clamp(80px,21vw,320px)/.8 "Inter Tight",sans-serif;letter-spacing:-.06em;color:#e4efe5;white-space:nowrap;margin-top:48px;user-select:none}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;color:var(--mute);font-size:14px;margin-top:20px}
+
+@media(max-width:900px){.split{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:36px}.track{display:none}.screen{grid-template-columns:repeat(2,minmax(0,1fr))}.hfoot .wrap{grid-template-columns:minmax(0,1fr)}.hlede{justify-self:start}}
+@media(max-width:600px){.navl{display:none}nav .btn .t{display:none}nav .btn{padding:0 4px;margin-left:auto}.plans,form,.onum{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr)}.screen{grid-template-columns:minmax(0,1fr);padding:16px}.wide{grid-column:auto}.stats{grid-template-columns:minmax(0,1fr)}.stats div+div{border-left:0;border-top:1px solid var(--line);padding-left:0;margin-top:18px}.hstat{display:none}.ln:nth-child(2){padding-left:0}}
+</style>
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+
+
+<nav class="top" id="nav"><div class="wrap">
+  <a class="logo" href="#top"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M2 22 10 9l5 7 3-4 8 10z" fill="currentColor"/><circle cx="20" cy="7" r="3" fill="var(--clay)"/></svg>LoopTani</a>
+  <div class="navl"><a href="#cara">Cara kerja</a><a href="#paket">Paket</a><a href="#dashboard">Laporan</a><a href="#pengolah">Untuk pengolah</a><a href="#tanya">Tanya jawab</a></div>
+  <a class="btn" href="#daftar"><span class="t">Audit gratis</span><span class="ar">→</span></a>
+</div></nav>
+
+<header class="hero" id="top">
+  <div class="layer" data-depth="0.08"><svg id="L1" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
+  <div class="layer" data-depth="0.18"><svg id="L2" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
+  <div class="htext"><div class="wrap"><h1 aria-label="Dijemput. Ditimbang. Disalurkan."><span class="ln"><span>Dijemput.</span></span><span class="ln"><span>Ditimbang.</span></span><span class="ln"><span>Disalurkan.</span></span></h1></div></div>
+  <div class="layer" data-depth="0.32" style="z-index:3"><svg id="L3" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
+  <div class="layer" data-depth="0.5" style="z-index:3"><svg id="L4" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
+  <div class="layer" data-depth="0.7" style="z-index:4"><svg id="L5" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
+  <div class="fade"></div>
+  <div class="hfoot"><div class="wrap">
+    <div class="hstat"><b>≤ 15 km</b><span>radius salur dari koridor ke pengolah mitra</span></div>
+    <div class="hlede"><p>Layanan jemput–timbang–salur sampah organik untuk kafe independen di koridor Buah Batu–Dayeuhkolot, Bandung.</p>
+      <div class="btns"><a class="btn" href="#daftar">Jadwalkan audit sampah gratis<span class="ar">→</span></a><a class="btn line" href="#cara">Cara kerja<span class="ar">↓</span></a></div></div>
+  </div></div>
+</header>
+
+<section class="band"><div class="wrap">
+  <p class="state" id="state">Setiap jemputan ditimbang, dicatat, dan diserahkan ke pengolah mitra. Kafe mendapat kebersihan dan bukti pengelolaan, pengolah mendapat bahan baku yang terpilah dan dekat.</p>
+  <div class="stats" data-r>
+    <div><b><span data-count="30" data-pre="±">±30</span> mnt</b><span>toleransi jadwal jemput</span></div>
+    <div><b><span data-count="2">2</span> minggu</b><span>uji coba gratis</span></div>
+    <div><b><span data-count="3">3</span> bulan</b><span>kontrak minimal setelah uji coba</span></div>
+  </div>
+</div></section>
+
+<section class="band sandband" id="masalah"><div class="wrap split">
+  <div data-r><h2>Kafe didorong mengelola sampahnya sendiri.</h2><p class="sub">Pemkot Bandung mendorong kafe dan restoran mengelola sampahnya secara mandiri. Kafe independen belum punya cara yang rapi, dan pengolah kesulitan mendapat pasokan yang bersih.</p><p class="hint">Poin kedua dan ketiga adalah dugaan yang sedang kami uji di lapangan.</p></div>
+  <div class="pgrid">
+    <div class="info" data-r><b>50–60%</b><p>sampah kafe adalah organik (data publik).</p></div>
+    <div class="info" data-r><b>Campur</b><p>Kafe diduga masih membuang bercampur: tanpa bukti pengelolaan, berisiko ditertibkan, dan bau di area belakang.</p></div>
+    <div class="info" data-r><b>Langka</b><p>Bagi pengolah, yang langka adalah pasokan yang bersih, terpilah, dan dekat.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="cara"><div class="wrap">
+  <h2 data-r>Satu rute, empat langkah.</h2>
+  <p class="sub" data-r>Kurir mitra menjalankan rute harian di satu koridor. Makin rapat kafenya, makin murah ongkos per kilogram.</p>
+  <div class="route">
+    <div class="track"><i id="trk"></i></div>
+    <ol class="steps">
+      <li data-step><div class="dot">1</div><h3>Jemput</h3><p>Terjadwal 1× atau 3× seminggu, toleransi ±30 menit.</p></li>
+      <li data-step><div class="dot">2</div><h3>Timbang</h3><p>Setiap jemputan ditimbang dengan timbangan digital.</p></li>
+      <li data-step><div class="dot">3</div><h3>Periksa dan catat</h3><p>Mutu pemilahan dicek sesuai SOP dan dicatat per kafe.</p></li>
+      <li data-step><div class="dot">4</div><h3>Salur</h3><p>Diantar ke pengolah mitra, serah-terima tercatat di laporan.</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="band sandband" id="paket"><div class="wrap">
+  <h2 data-r>Pilih ritme jemput yang pas.</h2>
+  <div class="plans">
+    <div class="plan info" data-r>
+      <h3>Basic</h3>
+      <div class="price">Rp150.000 <small>/bulan</small></div>
+      <p class="pm" style="color:var(--mute)">Untuk kafe yang sampahnya kebanyakan ampas kopi.</p>
+      <ul><li>Jemput 1× seminggu</li><li>Hanya ampas kopi dan residu kering</li><li>Laporan bulanan: kg dan tujuan penyaluran</li><li>Wadah tertutup dengan liner dipinjamkan</li><li>Sertifikat QR mitra</li></ul>
+      <a class="btn line" href="#daftar" data-plan="Basic">Pilih Basic<span class="ar">→</span></a>
+    </div>
+    <div class="plan plus info" data-r>
+      <h3>Plus</h3>
+      <div class="price">Rp400.000 <small>/bulan</small></div>
+      <p class="pm">Untuk kafe yang punya dapur dan sisa makanan basah.</p>
+      <ul><li>Jemput 3× seminggu</li><li>Termasuk sisa dapur basah</li><li>Maksimal 20 kg per jemput, kelebihan Rp1.000/kg</li><li>Semua isi paket Basic</li></ul>
+      <a class="btn" href="#daftar" data-plan="Plus">Pilih Plus<span class="ar">→</span></a>
+    </div>
+  </div>
+  <div class="terms" data-r><span>Audit sampah gratis</span><span>Uji coba gratis 2 minggu</span><span>Kontrak minimal 3 bulan</span><span>Bayar bulanan di muka</span><span>Terlambat 2× sebulan, diskon 10%</span></div>
+</div></section>
+
+<section class="band dash" id="dashboard">
+  <div class="ridge" data-par="-40"><svg id="R1" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+  <div class="wrap" style="position:relative;padding-top:40px">
+  <h2 data-r>Laporan yang bisa ditunjukkan kapan saja.</h2>
+  <p class="sub" data-r>Gambaran laporan per kafe. Di fase awal laporan dikirim lewat WhatsApp Business; tampilan web ini rencana setelah koridor pertama terbukti.</p>
+  <span class="sample" data-r>Data contoh, bukan data kafe sungguhan</span>
+  <div class="screen" data-r aria-label="Contoh dashboard kafe dengan data contoh">
+    <div class="bar"><b>Kafe Contoh · Paket Plus</b><span style="font-size:14px;color:#55665a">Bulan ini · data contoh</span></div>
+    <div class="kpi"><span>Kg terangkut</span><b><span id="kgsum" data-count="190">190</span> kg</b><em>dari 13 jemputan</em></div>
+    <div class="kpi"><span>Lolos pemilahan</span><b><span data-count="92">92</span>%</b><div class="meter"><i id="mtr"></i></div></div>
+    <div class="kpi"><span>Jemput berikutnya</span><b style="font-size:24px">Kamis, 08.00</b><em>toleransi ±30 menit</em></div>
+    <div class="kpi"><span>Tepat waktu</span><b><span data-count="13">13</span>/13</b><em>jemputan bulan ini</em></div>
+    <div class="kpi wide"><span>Kg per jemputan (hijau muda = tidak lolos mutu)</span><div class="bars" id="bars"></div><div class="axis" id="axis"></div></div>
+    <div class="kpi wide dest"><span>Tujuan penyaluran</span>
+      <div><span>Peternak maggot mitra</span><b id="d1">–</b></div>
+      <div><span>Pembuat kompos mitra</span><b id="d2">–</b></div>
+      <div><span>Tidak lolos mutu</span><b id="d3">–</b></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="pengolah"><div class="wrap split">
+  <div>
+    <h2 data-r>Untuk pengolah: bahan baku terpilah, diantar.</h2>
+    <p class="sub" data-r>Untuk peternak maggot, pembuat kompos, dan kelompok tani dalam radius 15 km dari koridor. Jadwal tetap, jumlah kg tertulis.</p>
+    <div class="onum">
+      <div class="info" data-r><b>Rp<span data-count="400">400</span>/kg</b><span>diantar ke lokasi, kisaran Rp300–500 (sedang diuji)</span></div>
+      <div class="info" data-r><b>≤ <span data-count="15">15</span> km</b><span>radius dari koridor</span></div>
+      <div class="info" data-r><b>±<span data-count="180">180</span> kg</b><span>per hari rute, dari 12 kafe Plus (asumsi)</span></div>
+    </div>
+    <div style="margin-top:24px" data-r><a class="btn line" href="#daftar" data-role="pengolah">Daftar sebagai pengolah<span class="ar">→</span></a></div>
+  </div>
+  <div class="kinds">
+    <div class="info" data-r><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#1f4a30"/><ellipse cx="24" cy="24" rx="7" ry="11" fill="#eef3ec"/><path d="M24 14c-3 6-3 14 0 20" stroke="#1f4a30" stroke-width="2" fill="none"/></svg><div><h3>Ampas kopi</h3><p>Paket Basic dan Plus</p></div></div>
+    <div class="info" data-r><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#3c6b48"/><path d="M13 28h22l-3 9H16z" fill="#eef3ec"/><circle cx="20" cy="24" r="4" fill="#9cc7a4"/><circle cx="28" cy="23" r="5" fill="#cfe0c9"/></svg><div><h3>Sisa dapur basah</h3><p>Hanya paket Plus, wadah tertutup, jeda maks 2–3 hari</p></div></div>
+    <div class="info" data-r><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#6e9877"/><path d="M13 31c4-13 17-15 22-13-2 11-13 17-22 13z" fill="#eef3ec"/></svg><div><h3>Sisa sayur dan kulit buah</h3><p>Bahan kompos dan pakan</p></div></div>
+  </div>
+</div></section>
+
+<section class="band sandband" id="tanya"><div class="wrap">
+  <h2 data-r>Pertanyaan yang sering muncul.</h2>
+  <div class="faq" id="faq"></div>
+</div></section>
+
+<section class="band cta" id="daftar">
+  <div class="layer" data-par="-60"><svg id="C1" viewBox="0 0 1440 500" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
+  <div class="layer" data-par="-120"><svg id="C2" viewBox="0 0 1440 500" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
+  <div class="wrap split">
+    <div data-r><h2>Mulai dengan audit sampah gratis.</h2><p class="sub">Kami datang sekali untuk menimbang sampah organik kafe Anda, lalu menawarkan uji coba gratis 2 minggu. Fase awal hanya melayani koridor Buah Batu–Dayeuhkolot.</p></div>
+    <form id="f" novalidate data-r>
+      <div class="seg" role="group" aria-label="Saya mendaftar sebagai"><button type="button" id="rk" aria-pressed="true">Saya kafe</button><button type="button" id="rp" aria-pressed="false">Saya pengolah</button></div>
+      <label class="full"><span id="lnama">Nama kafe</span><input id="nama" placeholder="mis. Kopi Sudut"></label>
+      <label class="full">Alamat / kecamatan<input id="alamat" placeholder="mis. Jl. Buah Batu"></label>
+      <label><span id="lkg">Perkiraan sampah organik</span><select id="kg"></select></label>
+      <label id="wplan">Paket yang diminati<select id="plan"><option>Belum tahu</option><option>Basic</option><option>Plus</option></select></label>
+      <label class="full">Kontak WhatsApp<input id="wa" inputmode="tel" placeholder="08xx xxxx xxxx"></label>
+      <button class="btn full" type="submit" style="justify-content:space-between"><span id="lsub">Jadwalkan audit sampah gratis</span><span class="ar">→</span></button>
+      <div class="ok" id="ok" hidden></div>
+    </form>
+  </div>
+</section>
+
+<section class="band note" style="padding-bottom:24px"><div class="wrap">
+  <div class="box" data-r><h3>Catatan jujur</h3><p>Halaman ini adalah prototipe untuk kompetisi NBMCC 1.0. LoopTani belum menjadi layanan komersial yang berjalan. Harga, volume, dan jadwal masih asumsi tim yang sedang diuji lewat wawancara dan uji coba lapangan. Data di bagian laporan adalah data contoh, dan form tidak mengirim data ke mana pun.</p></div>
+  <div class="big" id="big" aria-hidden="true">looptani</div>
+  <div class="foot"><span>LoopTani · jemput–timbang–salur sampah organik kafe · Bandung</span><span>Prototipe 2026</span></div>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script>
+{
+  const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+  let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  const ridge=(W,H,base,amp,peaks,s)=>{seed=s;const n=peaks*2;const pts=[[0,base-amp*.3*rnd()]];for(let i=1;i<=n;i++){const x=(i-.2+rnd()*.4)/n*W;const up=i%2===1;const y=up?base-amp*(.55+rnd()*.45):base-amp*rnd()*.2;const [px,py]=pts[pts.length-1];
+      for(let k=1;k<4;k++){const t=k/4;pts.push([px+(x-px)*t+(rnd()-.5)*8,py+(y-py)*t+(rnd()-.5)*amp*.08]);}pts.push([x,y]);}
+    pts.push([W,base-amp*.3*rnd()]);return `M0 ${H}`+pts.map(([x,y])=>`L${x.toFixed(1)} ${y.toFixed(1)}`).join('')+`L${W} ${H}Z`;};
+  const trees=(W,base,n,s,col)=>{seed=s;let g='';for(let i=0;i<n;i++){const x=rnd()*W,h=30+rnd()*46,y=base+rnd()*60;g+=`<path d="M${x} ${y-h}L${x+h*.28} ${y}H${x-h*.28}Z" fill="${col}"/>`;}return g;};
+  const fill=(id,d,col,extra='')=>{const el=document.getElementById(id);if(el)el.innerHTML=`<path d="${d}" fill="${col}"/>${extra}`;};
+  fill('L1',ridge(1440,900,430,170,3,11),'var(--m1)');
+  fill('L2',ridge(1440,900,520,200,4,23),'var(--m2)');
+  fill('L3',ridge(1440,900,600,170,5,5),'var(--m3)');
+  fill('L4',ridge(1440,900,680,130,6,41),'var(--m4)',trees(1440,690,26,9,'var(--m4)'));
+  fill('L5',ridge(1440,900,760,80,7,77),'var(--m4)',trees(1440,750,40,3,'var(--m4)'));
+  fill('R1',ridge(1440,120,40,40,8,13).replace(/^M0 120/,'M0 0').replace(/L1440 120Z$/,'L1440 0Z'),'var(--bg)');
+  fill('C1',ridge(1440,500,250,140,4,31),'var(--m2)');
+  fill('C2',ridge(1440,500,360,110,6,61),'var(--m3)',trees(1440,360,22,17,'var(--m3)'));
+
+  const st=$('#state');st.innerHTML=st.textContent.split(' ').map(w=>`<span class="w">${w}</span>`).join(' ');
+
+  const kg=[16,14,15,17,13,15,9,14,16,15,14,17,15],flag=6,fmt=n=>n.toLocaleString('id-ID');
+  const total=kg.reduce((a,b)=>a+b,0),rej=kg[flag],ok=total-rej,mag=Math.round(ok*.6);
+  $('#kgsum').textContent=total;$('#kgsum').dataset.count=total;
+  $('#d1').textContent=fmt(mag)+' kg';$('#d2').textContent=fmt(ok-mag)+' kg';$('#d3').textContent=fmt(rej)+' kg';
+  $('#bars').innerHTML=kg.map((v,i)=>`<i class="${i===flag?'r':''}" style="height:${v/20*100}%" title="Jemput ${i+1}: ${v} kg"></i>`).join('');
+  $('#axis').innerHTML=kg.map((v,i)=>`<span>${i%2?'':i+1}</span>`).join('');
+
+  const faq=[
+    ['Sampah apa saja yang diterima?','Paket Basic hanya menerima ampas kopi dan residu kering. Paket Plus juga menerima sisa dapur basah, sisa sayur, dan kulit buah. Resto dengan sampah basah sangat banyak yang butuh jemput harian belum kami layani di fase awal.'],
+    ['Apakah wadahnya tidak bau?','Kami meminjamkan wadah tertutup dengan liner. Sisa dapur basah hanya diterima di paket Plus dengan jeda jemput maksimal 2–3 hari.'],
+    ['Bagaimana kalau jemputannya terlambat?','Toleransi jadwal ±30 menit. Bila terlambat 2× dalam sebulan, bulan berikutnya mendapat diskon 10%.'],
+    ['Sampahnya dibawa ke mana?','Ke peternak maggot dan pembuat kompos mitra dalam radius 15 km. Serah-terima dicatat dan muncul di laporan bulanan kafe.'],
+    ['Berapa lama kontraknya?','Mulai dari audit gratis dan uji coba gratis 2 minggu. Setelah itu kontrak minimal 3 bulan, dibayar bulanan di muka.']];
+  $('#faq').innerHTML=faq.map(([q,a],i)=>`<details data-r ${i===0?'open':''}><summary>${q}<span class="pl" aria-hidden="true">+</span></summary><p class="ans">${a}</p></details>`).join('');
+
+  const kafeKg=['Di bawah 5 kg/hari','5–10 kg/hari','10–20 kg/hari','Di atas 20 kg/hari','Belum tahu'];
+  const olahKg=['Di bawah 100 kg/minggu','100–300 kg/minggu','300–600 kg/minggu','Di atas 600 kg/minggu'];
+  let role='kafe';
+  const setRole=r=>{role=r;$('#rk').setAttribute('aria-pressed',r==='kafe');$('#rp').setAttribute('aria-pressed',r!=='kafe');
+    $('#lnama').textContent=r==='kafe'?'Nama kafe':'Nama usaha / kelompok';$('#nama').placeholder=r==='kafe'?'mis. Kopi Sudut':'mis. Kebun Maggot Sukamaju';
+    $('#lkg').textContent=r==='kafe'?'Perkiraan sampah organik':'Kapasitas terima bahan baku';
+    $('#kg').innerHTML=(r==='kafe'?kafeKg:olahKg).map((o,i)=>`<option ${i===1?'selected':''}>${o}</option>`).join('');
+    $('#wplan').hidden=r!=='kafe';$('#lsub').textContent=r==='kafe'?'Jadwalkan audit sampah gratis':'Kirim minat jadi pengolah mitra';$('#ok').hidden=true;};
+  setRole('kafe');
+  $('#rk').onclick=()=>setRole('kafe');$('#rp').onclick=()=>setRole('pengolah');
+  $$('[data-plan]').forEach(a=>a.addEventListener('click',()=>{setRole('kafe');$('#plan').value=a.dataset.plan;}));
+  $$('[data-role]').forEach(a=>a.addEventListener('click',()=>setRole('pengolah')));
+  $('#f').addEventListener('submit',e=>{e.preventDefault();const box=$('#ok'),n=$('#nama').value.trim(),a=$('#alamat').value.trim(),w=$('#wa').value.trim();box.hidden=false;
+    if(!n||!a||!w){box.textContent='Lengkapi nama, alamat, dan kontak dulu ya.';return;}
+    box.textContent=`Terima kasih, ${n}. Ini prototipe, jadi data belum terkirim. Pada layanan nyata, tim akan menghubungi lewat WhatsApp untuk ${role==='kafe'?'menjadwalkan audit di '+a:'membicarakan jadwal terima dan harga'}.`;});
+
+  const nav=$('#nav');const onScroll=()=>nav.classList.toggle('solid',scrollY>40);addEventListener('scroll',onScroll,{passive:true});onScroll();
+
+  if(window.gsap&&window.ScrollTrigger){
+    gsap.registerPlugin(ScrollTrigger);
+    const mm=gsap.matchMedia();
+    mm.add('(prefers-reduced-motion: no-preference)',()=>{
+      const layers=$$('.hero .layer');
+      const intro=gsap.timeline({defaults:{ease:'power3.out'}});
+      intro.from(layers,{yPercent:18,duration:1.6,stagger:.09})
+        .from('.ln span',{yPercent:110,duration:1.1,stagger:.12},.2)
+        .from('.hfoot .wrap>*',{y:30,autoAlpha:0,duration:.9,stagger:.12},.7)
+        .from('nav.top .wrap>*',{y:-20,autoAlpha:0,duration:.7,stagger:.08},.3);
+      layers.forEach(l=>gsap.to(l,{y:()=>-innerHeight*parseFloat(l.dataset.depth),ease:'none',scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom top',scrub:true}}));
+      gsap.to('.htext',{y:()=>innerHeight*.25,autoAlpha:0,ease:'none',scrollTrigger:{trigger:'.hero',start:'top top',end:'70% top',scrub:true}});
+
+      gsap.fromTo('#state .w',{opacity:.15},{opacity:1,stagger:.05,ease:'none',scrollTrigger:{trigger:'#state',start:'top 80%',end:'bottom 45%',scrub:true}});
+
+      $$('[data-r]').forEach(el=>gsap.from(el,{y:48,autoAlpha:0,duration:1,ease:'power3.out',scrollTrigger:{trigger:el,start:'top 90%',once:true}}));
+
+      gsap.from('#trk',{scaleX:0,ease:'none',scrollTrigger:{trigger:'.route',start:'top 80%',end:'bottom 55%',scrub:true}});
+      gsap.from('[data-step]',{y:40,autoAlpha:0,stagger:.18,duration:.9,ease:'power3.out',scrollTrigger:{trigger:'.route',start:'top 82%',once:true}});
+      gsap.from('.dot',{scale:.4,stagger:.18,duration:.8,ease:'back.out(2)',scrollTrigger:{trigger:'.route',start:'top 82%',once:true}});
+
+      $$('[data-par]').forEach(el=>gsap.to(el,{y:parseFloat(el.dataset.par),ease:'none',scrollTrigger:{trigger:el.parentElement,start:'top bottom',end:'bottom top',scrub:true}}));
+
+      gsap.from('#bars i',{scaleY:0,stagger:.05,duration:.8,ease:'power2.out',scrollTrigger:{trigger:'#bars',start:'top 88%',once:true}});
+      gsap.from('#mtr',{scaleX:0,duration:1.2,ease:'power2.out',scrollTrigger:{trigger:'#mtr',start:'top 90%',once:true}});
+
+      $$('[data-count]').forEach(el=>{const end=+el.dataset.count,pre=el.dataset.pre||'',o={v:0};
+        gsap.to(o,{v:end,duration:1.4,ease:'power2.out',scrollTrigger:{trigger:el,start:'top 92%',once:true},onUpdate:()=>el.textContent=pre+Math.round(o.v).toLocaleString('id-ID')});});
+
+      gsap.fromTo('#big',{xPercent:12},{xPercent:-8,ease:'none',scrollTrigger:{trigger:'#big',start:'top bottom',end:'bottom top',scrub:true}});
+    });
+    if(matchMedia('(pointer:fine)').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      $$('.btn').forEach(b=>{const x=gsap.quickTo(b,'x',{duration:.4,ease:'power3'}),y=gsap.quickTo(b,'y',{duration:.4,ease:'power3'});
+        b.addEventListener('pointermove',e=>{const r=b.getBoundingClientRect();x((e.clientX-r.left-r.width/2)*.18);y((e.clientY-r.top-r.height/2)*.3);});
+        b.addEventListener('pointerleave',()=>{x(0);y(0);});});
+    }
+    addEventListener('load',()=>ScrollTrigger.refresh());
+  }
+}
+</script>
+
+</body>
+</html>
